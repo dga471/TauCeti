@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -41,7 +42,10 @@ Adapted from `New.SiegelWeil.q_mul_norm_finMultiplier_mul_sq_le` in
 Anthropic, PBC): the coset-counting argument, the use of residue-field
 representatives and the tower law for relative indices follow that proof, with
 `|Δ_f(g)|²` replaced throughout by the relative index
-`[L : L ∩ g⁻¹L]`.
+`[L : L ∩ g⁻¹L]`. The integral-point invariance of the index in the final
+section is the index form of `New.SiegelWeil.finMultiplier_mul_mul_of_mem_stdLevel`
+and `New.SiegelWeil.vacuumCoeff_eq_one_of_mem` in
+`src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of the same source.
 -/
 
 public section
@@ -517,5 +521,172 @@ theorem absNorm_mul_relIndexLattice_le {w : HeightOneSpectrum (𝓞 E)}
     exact Nat.card_le_card_of_injective classOf h_inj
   rw [← hHrel, ← hKrel, ← h_tower]
   exact Nat.mul_le_mul_right _ h_card
+
+/-! ### The index at integral points
+
+The lattice index is unchanged by multiplication with integral points on
+either side, and it equals `1` at integral points. These are the index forms
+of the invariance of the multiplier under the standard level in ShortProof's
+`New.SiegelWeil.finMultiplier_mul_mul_of_mem_stdLevel` and of the value at
+integral points in `New.SiegelWeil.vacuumCoeff_eq_one_of_mem`, from
+`src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of the same
+source as the attribution above. -/
+
+/-- The matrix of a product of two finite points is the product of their
+matrices. -/
+private theorem matrix_coe_mul (a b : finiteAdelicUnitaryGroup E ι) :
+    (((a * b : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
+      ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) * ((b : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
+  rw [Subgroup.coe_mul, Units.val_mul]
+
+/-- The matrix of the identity finite point is the identity matrix. -/
+private theorem matrix_coe_one :
+    (((1 : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+  rw [Subgroup.coe_one, Units.val_one]
+
+/-- A finite point and its inverse act inversely on vectors:
+`a *ᵥ (a⁻¹ *ᵥ x) = x`. -/
+private theorem mulVec_inv_mulVec (a : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :
+    ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
+      (((a⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ x = x := by
+  rw [Matrix.mulVec_mulVec, ← matrix_coe_mul, mul_inv_cancel, matrix_coe_one,
+    Matrix.one_mulVec]
+
+/-- A finite point and its inverse act inversely on vectors:
+`a⁻¹ *ᵥ (a *ᵥ x) = x`. -/
+private theorem inv_mulVec_mulVec (a : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :
+    (((a⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
+      ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ x = x := by
+  rw [Matrix.mulVec_mulVec, ← matrix_coe_mul, inv_mul_cancel, matrix_coe_one,
+    Matrix.one_mulVec]
+
+/-- An integral finite point preserves the standard lattice `L = Ôⁱ`: if
+`k ∈ K₀` and `x ∈ L`, then `k *ᵥ x ∈ L`. This is the integral-matrix action
+criterion `FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff` at the
+underlying general linear point of `k`. -/
+theorem mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
+    {x : ι → 𝔸ᶠ[E]} (hx : x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) :
+    ((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ x ∈
+      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  rw [FiniteAdeleRing.mem_piIntegralAdeles] at hx ⊢
+  exact (FiniteAdeleRing.forall_mulVec_mem_integralAdeles_iff
+    (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hk)).2 hx
+
+/-- An integral finite point has the standard lattice as the preimage of itself:
+for `k ∈ K₀`, the preimage of `L = Ôⁱ` under `k` is `L`. -/
+theorem comap_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι) :
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) =
+      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  apply le_antisymm
+  · intro x hx
+    rw [AddSubgroup.mem_comap] at hx
+    simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply] at hx
+    have h := mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup
+      (inv_mem hk) hx
+    rwa [inv_mulVec_mulVec] at h
+  · intro x hx
+    exact AddSubgroup.mem_comap.2
+      (mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup hk hx)
+
+/-- The lattice index of an integral finite point is `1`: its preimage of the
+standard lattice is the lattice itself. -/
+@[simp]
+theorem relIndexLattice_eq_one_of_mem_integralAdelicUnitaryGroup
+    {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralAdelicUnitaryGroup E ι) :
+    relIndexLattice g = 1 := by
+  rw [relIndexLattice_def, comap_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup hg,
+    AddSubgroup.relIndex_self]
+
+/-- The lattice index is positive: it is a finite index, hence nonzero
+(`relIndexLattice_ne_zero`). -/
+theorem relIndexLattice_pos (g : finiteAdelicUnitaryGroup E ι) :
+    0 < relIndexLattice g :=
+  Nat.pos_of_ne_zero (relIndexLattice_ne_zero g)
+
+/-- The preimage of the standard lattice under a product `k * g * k'` with
+`k ∈ K₀` on the left is the preimage under `k'` of the preimage under `g`: the
+inner preimage under `k` contributes nothing, since an integral point
+preserves the lattice. -/
+private theorem comap_piIntegralAdeles_mul_mul_of_mem_integralAdelicUnitaryGroup
+    {k k' : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((k * g * k' : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) :
+          Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom =
+      ((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+        (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).comap
+        (((k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) := by
+  ext x
+  simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply]
+  constructor
+  · intro h
+    rw [matrix_coe_mul, matrix_coe_mul, ← Matrix.mulVec_mulVec,
+      ← Matrix.mulVec_mulVec] at h
+    have h2 := mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup
+      (inv_mem hk) h
+    rwa [inv_mulVec_mulVec] at h2
+  · intro h
+    have h3 := mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup hk h
+    rwa [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← matrix_coe_mul,
+      ← matrix_coe_mul] at h3
+
+/-- An integral finite point maps the standard lattice onto itself. -/
+private theorem map_mulVecLin_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup
+    {k' : finiteAdelicUnitaryGroup E ι} (hk' : k' ∈ integralAdelicUnitaryGroup E ι) :
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).map
+        (((k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) =
+      FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι := by
+  apply le_antisymm
+  · rintro y ⟨x, hx, rfl⟩
+    exact mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup hk' hx
+  · intro y hy
+    refine ⟨(((k'⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) :
+      Matrix ι ι 𝔸ᶠ[E]) *ᵥ y,
+      mulVec_mem_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup (inv_mem hk') hy, ?_⟩
+    simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply]
+    exact mulVec_inv_mulVec k' y
+
+/-- The action of a finite point on vectors is injective. -/
+private theorem mulVecLin_injective (k' : finiteAdelicUnitaryGroup E ι) :
+    Function.Injective
+      (((k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) := by
+  have h := Matrix.mulVec_injective_of_isUnit (k' : GL ι 𝔸ᶠ[E]).isUnit
+  intro x y hxy
+  simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply] at hxy
+  exact h hxy
+
+/-- The action of a finite point on vectors is surjective. -/
+private theorem mulVecLin_surjective (k' : finiteAdelicUnitaryGroup E ι) :
+    Function.Surjective
+      (((k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom) := by
+  have h := (Matrix.mulVec_surjective_iff_isUnit).2 (k' : GL ι 𝔸ᶠ[E]).isUnit
+  intro y
+  obtain ⟨x, hx⟩ := h y
+  refine ⟨x, ?_⟩
+  simp only [LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply]
+  exact hx
+
+/-- Multiplication by an integral finite point on either side does not change the
+lattice index: for `k, k' ∈ K₀` and any `g ∈ G_f`,
+`[L : L ∩ (kgk')⁻¹L] = [L : L ∩ g⁻¹L]`. -/
+theorem relIndexLattice_mul_mul_of_mem_integralAdelicUnitaryGroup
+    {k k' : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralAdelicUnitaryGroup E ι)
+    (hk' : k' ∈ integralAdelicUnitaryGroup E ι) (g : finiteAdelicUnitaryGroup E ι) :
+    relIndexLattice (k * g * k') = relIndexLattice g := by
+  classical
+  rw [relIndexLattice_def, relIndexLattice_def,
+    comap_piIntegralAdeles_mul_mul_of_mem_integralAdelicUnitaryGroup hk g]
+  have htr := AddSubgroup.relIndex_map_map_of_injective
+    (((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+      (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).comap
+      (((k' : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom))
+    (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) (mulVecLin_injective k')
+  rw [AddSubgroup.map_comap_eq_self_of_surjective (mulVecLin_surjective k'),
+    map_mulVecLin_piIntegralAdeles_of_mem_integralAdelicUnitaryGroup hk'] at htr
+  exact htr.symm
+
 
 end TauCeti.finiteAdelicUnitaryGroup
