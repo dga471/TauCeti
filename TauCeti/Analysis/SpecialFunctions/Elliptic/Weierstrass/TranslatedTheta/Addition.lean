@@ -26,7 +26,11 @@ This file transfers the addition and duplication formulas of `σ` to the pair `(
 * the **duplication formulas** `θ (2 z) = θ (z)⁴ - c σ (z)⁴`
   (`PeriodPair.translatedTheta_two_mul`) and
   `σ (2 z)² = 4 θ (z)² σ (z)² (θ (z)⁴ + 3 e θ (z)² σ (z)² + c σ (z)⁴)`
-  (`PeriodPair.reducedSigma_two_mul_sq`), for all `z`;
+  (`PeriodPair.reducedSigma_two_mul_sq`), for all `z`; and `σ (2 z)` itself, not only its square:
+  `σ (2 z) = c₀⁴ ℘' (z + t) θ (z)⁴`
+  (`PeriodPair.reducedSigma_two_mul_eq_mul_translatedTheta_pow_four`, the duplication formula
+  `σ (2 z) = -℘' (z) σ (z)⁴` read at `z + t`) and `c σ (2 z) = ℘' (z + t) θ (z)⁴`
+  (`PeriodPair.mul_reducedSigma_two_mul`), with `c₀` as below;
 * for `c₀ = (T_t σ) (0)`, the twisted translate of `σ` at `0`, so that `T_t σ = c₀ θ`
   (`PeriodPair.twistedTranslate_reducedSigma_eq_smul_translatedTheta`): `c₀ T_t θ = -σ`
   (`PeriodPair.smul_twistedTranslate_translatedTheta`) and `c₀⁴ c = 1`
@@ -52,11 +56,11 @@ three values of `℘` at the points of order two are the roots of `4 X³ - g₂ 
 * NIST Digital Library of Mathematical Functions, §23.10 (addition and duplication formulas for
   `σ` and `℘`).
 * The statements follow `New.CMLattice.theta_sq`, `New.CMLattice.theta_add_mul_theta_sub`,
-  `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq` and
-  `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in `Lib/CM/Sigma/ThetaSections.lean` and
-  `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of https://github.com/lsernau/grh-lean at
-  commit 72fead102f663d5c7a407964a13dc0cf9d977207, there for a lattice normalised by
-  `℘'' (t) = 2`.
+  `New.CMLattice.theta_two_mul`, `New.CMLattice.sigma_two_mul_sq`,
+  `New.CMLattice.sigma_two_mul_eq` and `New.CMLattice.twistedTranslate_t_sigma_zero_pow_four` in
+  `Lib/CM/Sigma/ThetaSections.lean` and `Lib/CM/Integrality/Doubling.lean` of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, there
+  for a lattice normalised by `℘'' (t) = 2`.
 -/
 
 public section
@@ -276,5 +280,57 @@ theorem reducedSigma_two_mul_sq (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattic
   rw [hθ4, hθ]
   linear_combination L.reducedSigma z ^ 8 * (L.derivWeierstrassP_sq z hz +
     L.weierstrassP_cubic_eq_zero ht h2t)
+
+/-- **The duplication formula of `σ` in terms of `θ`.** At a half-period `t ∉ Λ`, with
+`c₀ = (T_t σ) (0)`, `σ (2 z) = c₀⁴ ℘' (z + t) θ (z)⁴` for every `z`. -/
+theorem reducedSigma_two_mul_eq_mul_translatedTheta_pow_four (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
+    L.reducedSigma (2 * z) =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 ^ 4 *
+        ℘'[L] (z + t) * L.translatedTheta t z ^ 4 := by
+  have hσ : L.reducedSigma t ≠ 0 := mt L.reducedSigma_eq_zero_iff.mp ht
+  -- `σ (z + t) = exp F σ (t) θ (z)`
+  have hθ : L.reducedSigma (z + t) = exp ((ZLattice.sigmaSignData L.lattice).form t z) *
+      L.reducedSigma t * L.translatedTheta t z := by
+    rw [translatedTheta_def, exp_neg]
+    field_simp
+  set F := (ZLattice.sigmaSignData L.lattice).form t z
+  set G := (ZLattice.sigmaSignData L.lattice).form t t
+  -- the transformation law of `σ` for the period `2 t`, at the point `2 z`
+  have hper : L.reducedSigma (2 * z + 2 * t) =
+      -(exp F ^ 4 * exp G ^ 2) * L.reducedSigma (2 * z) := by
+    have h := L.reducedSigma_add_coe_of_div_two_notMem (2 * z) (l := ⟨2 * t, h2t⟩)
+      (by simpa using ht)
+    rw [h, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+    simp only [F, G, ZLattice.form_sigmaSignData_apply, map_mul, map_ofNat]
+    push_cast
+    ring_nf
+  -- `c₀⁴ exp (G)² = σ (t)⁴`
+  have hc : (ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0 ^ 4 *
+      exp G ^ 2 = L.reducedSigma t ^ 4 := by
+    have h0 : (ZLattice.sigmaSignData L.lattice).form t 0 = 0 := by
+      simp [ZLattice.form_sigmaSignData_apply]
+    simp only [AppellHumbertData.twistedTranslate_apply, h0, zero_add]
+    rw [mul_pow, mul_right_comm, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add]
+    convert one_mul (L.reducedSigma t ^ 4) using 2
+    rw [← exp_zero]
+    congr 1
+    push_cast
+    ring
+  -- the duplication formula of `σ` at `z + t`
+  have hdup := L.reducedSigma_two_mul (z + t)
+  rw [mul_add, hper, hθ] at hdup
+  apply mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 4 (exp_ne_zero F))
+    (pow_ne_zero 2 (exp_ne_zero G)))
+  linear_combination -hdup - exp F ^ 4 * ℘'[L] (z + t) * L.translatedTheta t z ^ 4 * hc
+
+/-- **The duplication formula of `σ` without `c₀`.** At a half-period `t ∉ Λ`,
+`(3 ℘ (t)² - g₂ / 4) σ (2 z) = ℘' (z + t) θ (z)⁴` for every `z`. -/
+theorem mul_reducedSigma_two_mul (ht : t ∉ L.lattice) (h2t : 2 * t ∈ L.lattice) (z : ℂ) :
+    (3 * ℘[L] t ^ 2 - L.g₂ / 4) * L.reducedSigma (2 * z) =
+      ℘'[L] (z + t) * L.translatedTheta t z ^ 4 := by
+  rw [L.reducedSigma_two_mul_eq_mul_translatedTheta_pow_four ht h2t]
+  linear_combination ℘'[L] (z + t) * L.translatedTheta t z ^ 4 *
+    L.twistedTranslate_reducedSigma_zero_pow_four_mul_eq_one ht h2t
 
 end PeriodPair
