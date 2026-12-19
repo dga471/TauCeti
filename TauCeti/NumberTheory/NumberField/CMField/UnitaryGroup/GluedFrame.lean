@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.GluedBasis
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Frame
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedFrame
 
 /-!
 # Finite frames of graded Gram matrices from glued bases
@@ -19,20 +21,24 @@ field contains a primitive fourth and a primitive seventh root of unity, `x = B 
 `xᴴ * J * x = 1` for some `k ∈ GL_n(Ô)` trivial at the places of a family of finite places,
 none conjugate to another or to itself (so all split). The columns of `x` span the same
 `Ô`-lattice as those of `B`. This is the finite counterpart of the archimedean frames in
-`TauCeti.exists_star_mul_gradedGram_mul_eq_diagonal_sign`.
+`TauCeti.exists_star_mul_gradedGram_mul_eq_diagonal_sign`; combining the two gives a framed
+hermitian space with Gram matrix `J` and glued finite frame
+(`TauCeti.exists_framedHermitianSpace_gradedGram`).
 
 ## Main results
 
 * `TauCeti.exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_eq_one`: the
   finite frame of a graded Gram matrix, a glued basis times an integral matrix trivial at the
   places `wᵢ`.
+* `TauCeti.exists_framedHermitianSpace_gradedGram`: a framed hermitian space with graded Gram
+  matrix and finite frame given by a glued basis times an integral matrix trivial at the `wᵢ`.
 
-## References
+## Provenance
 
-The finite part of the point in the proof of
-`New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt` in `New/UpperBound/Objects/Rows.lean` of
-[lsernau/grh-lean][short-proof] (Apache 2.0, Copyright 2026 Anthropic, PBC), there for the
-ideles and places of the lower theta chain, here for any glued basis and any family of places.
+Adapted from `New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt` in
+`New/UpperBound/Objects/Rows.lean` of [lsernau/grh-lean][short-proof] (Apache 2.0, Copyright
+2026 Anthropic, PBC, commit `72fead1`), there for the ideles and places of the lower theta chain,
+here for any glued basis and any family of places.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean
 -/
@@ -89,5 +95,39 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_e
       rw [conjTranspose_gradedGluedBasis_mul_gradedGram_mul hπ,
         ← hφx N, ← gradedGluedGram_map, Matrix.map_mul, Matrix.map_mul]
     _ = 1 := by rw [hk, Matrix.map_one _ φ.map_zero φ.map_one]
+
+/-- **Framed hermitian spaces with a graded Gram matrix and glued lattice.** Let `E` be a CM field
+containing a primitive fourth and a primitive seventh root of unity, `N` a positive natural number,
+and `π` a finite idele with `π * star π = N`. For any finite idele `a`, unitary finite idele `u`,
+family `w` of finite places with no `wᵢ` conjugate to any `wⱼ`, and sign vector `ε` on
+`(X ⊕ Unit) ⊕ Fin s` with `(s + 1) / 2` entries `-1`, there is a framed hermitian space `V` of
+signs `ε` whose Gram matrix is `gradedGram (X ⊕ Unit) s (N : E)` and whose finite frame is
+`gradedGluedBasis X s u a π * k` for some `k ∈ GL_n(Ô)` reducing to `1` at every `wᵢ`. -/
+theorem exists_framedHermitianSpace_gradedGram
+    {N : ℕ} (hN : 0 < N) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) {π : 𝔸ᶠ[E]ˣ} (hπ : (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = N)
+    (u : unitary 𝔸ᶠ[E]) (a : 𝔸ᶠ[E]ˣ) {σ : Type*} {w : σ → HeightOneSpectrum (𝓞 E)}
+    (hconj : ∀ i j, (w i).conjPlace ≠ w j) {ε : (X ⊕ Unit) ⊕ Fin s → ℤˣ}
+    (hε : (Finset.univ.filter fun i ↦ ε i = -1).card = (s + 1) / 2) :
+    ∃ V : FramedHermitianSpace E ε,
+      V.gram = gradedGram (X ⊕ Unit) s (N : E) ∧
+        ∃ k : GL ((X ⊕ Unit) ⊕ Fin s) (integralAdeles (𝓞 E) E),
+          integralGLResiduePi E _ w k = 1 ∧
+          (V.frame.2 : Matrix ((X ⊕ Unit) ⊕ Fin s) ((X ⊕ Unit) ⊕ Fin s) 𝔸ᶠ[E]) =
+            gradedGluedBasis X s u a π * (integralGL E _ k).val := by
+  obtain ⟨y, hy⟩ := exists_star_mul_gradedGram_mul_eq_diagonal_sign E (Nat.cast_pos.mpr hN) hε
+  have hNcoe : ((N : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) = (N : 𝔸ᶠ[E]) :=
+    map_natCast (integralAdeles (𝓞 E) E).val N
+  have hπ' : (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = ((N : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) :=
+    hπ.trans hNcoe.symm
+  obtain ⟨k, hk, hred⟩ :=
+    exists_conjTranspose_mul_gradedGram_mul_eq_one_and_integralGLResiduePi_eq_one X s h₄ h₇ hπ' u a
+      hconj
+  let xFin : GL ((X ⊕ Unit) ⊕ Fin s) 𝔸ᶠ[E] :=
+    ((isUnit_gradedGluedBasis (X := X) (s := s) u a π).mul (integralGL E _ k).isUnit).unit
+  refine ⟨⟨gradedGram (X ⊕ Unit) s (N : E), (y, xFin), ?_, ?_⟩, rfl, k, hred, rfl⟩
+  · simpa only [gradedGram_map, map_natCast] using hy
+  · simpa only [xFin, IsUnit.unit_spec, star_eq_conjTranspose, gradedGram_map, map_natCast,
+      hNcoe] using hk
 
 end TauCeti
