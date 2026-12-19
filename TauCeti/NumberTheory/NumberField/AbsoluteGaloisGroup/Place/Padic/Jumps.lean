@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.E
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
@@ -40,6 +41,10 @@ when there is no local datum, for instance when `A` does not lie above `ℓ`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding ℓ A`: an embedding of `Ω` in `ℚ_ℓᵃˡᵍ` inducing `A`.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal K L`: the map `j : D_A →* Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`.
 * `TauCeti.GaloisRep.decompRep K ρ A`: the restriction of `ρ` to `D_A`.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.comap`: the local datum `e ∘ c` at `c⁻¹(A)`, for an
+  automorphism `c` of `Ω`.
+* `TauCeti.GaloisRep.decompositionSubgroupComap`: for `φ : Gal(Ω/K') →* Gal(Ω/K)` conjugation by
+  `c`, the induced map from the decomposition group of `c⁻¹(A)` to that of `A`.
 * `TauCeti.GaloisRep.JumpsRelAt`, `TauCeti.GaloisRep.HasJumpsAt`, `TauCeti.GaloisRep.OccursIn`.
 
 ## Main results
@@ -53,6 +58,8 @@ when there is no local datum, for instance when `A` does not lie above `ℓ`.
   open embedding.
 * `TauCeti.GaloisRep.PadicPlaceEmbedding.cyclotomicCharacter_toGal`: `j` preserves the cyclotomic
   character.
+* `TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_comp_decompositionSubgroupComap`: the map `j` of
+  `e ∘ c` is that of `e` after conjugation by `c`.
 * `TauCeti.GaloisRep.hasJumpsAt_iff`: `HasJumpsAt` is `PadicComplex.HasHodgeTateJumps` at each `g`.
 * `TauCeti.GaloisRep.HasJumpsAt.occursIn`: exact jumps imply that every member occurs.
 * `TauCeti.GaloisRep.hasJumpsAt_trivial`: for a number field, the trivial representation on a
@@ -70,6 +77,13 @@ The definitions follow `New.GaloisRep.PadicPlaceEmbedding`, `New.GaloisRep.decom
 is an argument rather than an instance, `ρ` is any representation rather than a matrix-valued
 homomorphism, and the jumps are taken at the coefficient embedding `g : ℚ_ℓᵃˡᵍ → ℂ_ℓ` itself rather
 than at every ring map agreeing with it.
+
+`TauCeti.GaloisRep.PadicPlaceEmbedding.comap`, `TauCeti.GaloisRep.decompositionSubgroupComap`,
+`TauCeti.GaloisRep.map_mem_decompositionSubgroup_iff` and
+`TauCeti.GaloisRep.PadicPlaceEmbedding.toGal_comp_decompositionSubgroupComap` follow the private
+`New.GaloisRep.PadicPlaceEmbedding.comap`, `New.GaloisRep.decompComap`,
+`New.GaloisRep.apply_mem_decompGroup_iff` and `New.GaloisRep.PadicPlaceEmbedding.inducesPlace_comp`
+of the same file and commit.
 -/
 
 public section
@@ -117,6 +131,17 @@ theorem complexEmbedding_apply (L : PadicPlaceEmbedding ℓ A) (ι : ℂ ≃+* P
     L.complexEmbedding K ι g x = ι.symm (g.symm (L.e (algebraMap K Ω x))) :=
   (rfl)
 
+/-- The local datum `e ∘ c` at the place `c⁻¹(A)`, for a local datum `e` at `A` and an
+automorphism `c` of `Ω`. -/
+noncomputable def comap (L : PadicPlaceEmbedding ℓ A) (c : Ω ≃+* Ω) :
+    PadicPlaceEmbedding ℓ (A.comap (c : Ω →+* Ω)) where
+  e := L.e.comp c
+  comap_eq := by rw [← ValuationSubring.comap_comap, L.comap_eq]
+
+@[simp]
+theorem comap_e (L : PadicPlaceEmbedding ℓ A) (c : Ω ≃+* Ω) : (L.comap c).e = L.e.comp c :=
+  (rfl)
+
 end PadicPlaceEmbedding
 
 variable {V : Type*} [AddCommMonoid V] [Module (PadicAlgCl ℓ) V]
@@ -127,6 +152,37 @@ the place `A`. -/
 noncomputable abbrev decompRep (A : ValuationSubring Ω) :
     Representation (PadicAlgCl ℓ) (A.decompositionSubgroup K) V :=
   ρ.comp (A.decompositionSubgroup K).subtype
+
+section Conjugation
+
+variable {K} {K' : Type*} [Field K'] [Algebra K' Ω] {c : Ω ≃+* Ω}
+  {φ : (Ω ≃ₐ[K'] Ω) →* (Ω ≃ₐ[K] Ω)}
+
+/-- Let `φ : Gal(Ω/K') → Gal(Ω/K)` be conjugation by an automorphism `c` of `Ω`, that is
+`φ g (c x) = c (g x)`. Then `φ g` lies in the decomposition group of `A` exactly when `g` lies in
+that of `c⁻¹(A)`. -/
+theorem map_mem_decompositionSubgroup_iff (hφ : ∀ g x, φ g (c x) = c (g x)) (g : Ω ≃ₐ[K'] Ω) :
+    φ g ∈ A.decompositionSubgroup K ↔ g ∈ (A.comap (c : Ω →+* Ω)).decompositionSubgroup K' := by
+  rw [ValuationSubring.mem_decompositionSubgroup_iff,
+    ValuationSubring.mem_decompositionSubgroup_iff, c.surjective.forall]
+  simp only [ValuationSubring.mem_comap, hφ]
+  rfl
+
+variable (A) in
+/-- For `φ` conjugation by `c`, the map `g ↦ φ g` from the decomposition group of `c⁻¹(A)` in
+`Gal(Ω/K')` to that of `A` in `Gal(Ω/K)`. -/
+def decompositionSubgroupComap (hφ : ∀ g x, φ g (c x) = c (g x)) :
+    (A.comap (c : Ω →+* Ω)).decompositionSubgroup K' →* A.decompositionSubgroup K :=
+  (φ.comp (Subgroup.subtype _)).codRestrict _ fun g ↦
+    (map_mem_decompositionSubgroup_iff hφ g).mpr g.property
+
+@[simp]
+theorem coe_decompositionSubgroupComap_apply (hφ : ∀ g x, φ g (c x) = c (g x))
+    (g : (A.comap (c : Ω →+* Ω)).decompositionSubgroup K') :
+    (decompositionSubgroupComap A hφ g : Ω ≃ₐ[K] Ω) = φ g :=
+  (rfl)
+
+end Conjugation
 
 variable [Normal K Ω] [IsAlgClosed Ω]
 
@@ -183,6 +239,20 @@ theorem cyclotomicCharacter_toGal (L : PadicPlaceEmbedding ℓ A) (g : A.decompo
   -- `ℓ ^ i` is nonzero in `ℚ_ℓᵃˡᵍ`, hence in `Ω`, which is algebraically closed
   have : NeZero ((ℓ ^ i : ℕ) : Ω) := .of_map L.e (neZero := by rw [map_natCast]; infer_instance)
   exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω _
+
+/-- **The map `j` of a conjugated local datum.** Let `φ : Gal(Ω/K') → Gal(Ω/K)` be conjugation by
+an automorphism `c` of `Ω`. The map `j` of the local datum `e ∘ c` at `c⁻¹(A)` is the map `j` of
+`e` at `A` after `φ`: both are determined by their action on the dense image of `e`. -/
+theorem toGal_comp_decompositionSubgroupComap (L : PadicPlaceEmbedding ℓ A) {K' : Type*}
+    [Field K'] [Algebra K' Ω] [Normal K' Ω] {c : Ω ≃+* Ω} {φ : (Ω ≃ₐ[K'] Ω) →* (Ω ≃ₐ[K] Ω)}
+    (hφ : ∀ g x, φ g (c x) = c (g x)) :
+    (L.toGal K).comp (decompositionSubgroupComap A hφ) = (L.comap c).toGal K' := by
+  refine MonoidHom.ext fun g ↦ AlgEquiv.ext fun y ↦ congrFun ((L.e.denseRange_padicAlgCl).equalizer
+    (AlgEquiv.continuous_padicAlgCl _) (AlgEquiv.continuous_padicAlgCl _) (funext fun x ↦ ?_)) y
+  obtain ⟨z, rfl⟩ := c.surjective x
+  rw [Function.comp_apply, Function.comp_apply, MonoidHom.comp_apply, toGal_apply_apply,
+    coe_decompositionSubgroupComap_apply, hφ]
+  exact (toGal_apply_apply K' (L.comap c) g z).symm
 
 end PadicPlaceEmbedding
 
