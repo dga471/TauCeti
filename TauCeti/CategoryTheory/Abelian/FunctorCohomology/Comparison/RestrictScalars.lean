@@ -22,7 +22,7 @@ coefficients that is an isomorphism, in particular for `β = 𝟙 (φ ⋙ F)`: o
 (`CategoryTheory.Functor.HasUniversalPoints.isExtComparisonBijective`).
 
 For `B` an algebraically closed field over a valuation ring `A`, this reduces the projective line
-formula over `A` to algebraically closed fields over `A` (CohomologyOfFunctorsOnTestRings §5.5).
+formula over `A` to algebraically closed fields over `A`.
 
 ## Main definitions and results
 
