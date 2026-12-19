@@ -64,7 +64,7 @@ noncomputable def structurePoint :
     ext
     exact congrArg ULift.up (structureHom_comp g).symm
 
-@[simp]
+/-- The structure point at a test `B`-algebra `D` is the structure map `B → D`. -/
 theorem structurePoint_app (D : TestRingOver.{v} B) (x : PUnit) :
     (structurePoint.{w} A B).app D x = ULift.up (structureHom A B D) :=
   (rfl)
