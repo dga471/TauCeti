@@ -64,9 +64,11 @@ noncomputable def structurePoint :
     ext
     exact congrArg ULift.up (structureHom_comp g).symm
 
-/-- The structure point at a test `B`-algebra `D` is the structure map `B → D`. -/
-theorem structurePoint_app (D : TestRingOver.{v} B) (x : PUnit) :
-    (structurePoint.{w} A B).app D x = ULift.up (structureHom A B D) :=
+/-- The structure point at a test `B`-algebra `D` is the constant map to the structure map
+`B → D`. -/
+@[simp]
+theorem structurePoint_app (D : TestRingOver.{v} B) :
+    (structurePoint.{w} A B).app D = TypeCat.ofHom fun _ ↦ ULift.up (structureHom A B D) :=
   (rfl)
 
 variable {A B}
@@ -81,10 +83,10 @@ theorem isUniversalPoint_structurePoint
     (y : ofAlg A B ⟶ C) :
     Functor.IsUniversalPoint (restrictScalars (algebraMap A B)) β (structurePoint.{w} A B)
       (ULift.up y) PUnit.unit (isoRestrictScalars C y).hom where
-  apply_eq_map := (structurePoint_app A B _ _).trans (congrArg ULift.up (by simp))
+  apply_eq_map := by simp
   existsUnique_hom D _ f hz := by
     obtain ⟨g, hg, hg'⟩ := existsUnique_factor_restrictScalars C y D f
-      (by simpa using (congrArg ULift.down ((structurePoint_app A B D _).symm.trans hz)).symm)
+      (by simpa using (congrArg ULift.down hz).symm)
     exact ⟨g, ⟨rfl, hg⟩, fun g' h ↦ hg' g' h.2⟩
   coeff_bijective :=
     ((forget AddCommGrpCat).mapIso
