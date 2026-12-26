@@ -20,19 +20,26 @@ pure group-homomorphism algebra of the rank-`k` twisted image `b ν * υ⁻¹ ^ 
 
 When `b` is injective and its range is cut out by `res g = 1` for a homomorphism `res : G →* K`
 with `res υ ^ 2 = 1`, an element `χ : G` admits a unique `ν : U` with `b ν * υ⁻¹ ^ k = χ` if and
-only if `res χ = res (υ ^ k)` (`MonoidHom.existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow`). When
-`b u = υ ^ 2`, shifting `ν` by `u ^ l` changes the rank by `2 * l`
-(`MonoidHom.map_mul_zpow_mul_inv_zpow_add_two_mul`, and
-`MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul` for natural ranks when `U` is only a monoid),
-`u ^ m` at rank `n + m` yields `υ ^ ((m : ℤ) - n)` (`MonoidHom.map_pow_mul_inv_pow_add`), twisting
-by `u ^ (n / 2)` reduces rank `n` to parity (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`),
-and in a commutative target `G` the twisted images are multiplicative and invert via
-`ν ↦ ν⁻¹ * u ^ k` (`MonoidHom.map_mul_mul_inv_zpow_add`,
-`MonoidHom.map_inv_mul_zpow_mul_inv_zpow_eq_inv`,
-`MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite`), and for injective `b` and even
-`k + l` the twisted images of `ν` at rank `k` and `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly
-when `ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`
-(`MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff`).
+only if `res χ = res (υ ^ k)` (`MonoidHom.existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow`). In a
+commutative target `G` the twisted images are multiplicative (`MonoidHom.map_mul_mul_inv_zpow_add`).
+
+Suppose now that `b u = υ ^ 2`. For integer ranks `k` and `l`:
+
+* shifting `ν` by `u ^ l` changes the rank by `2 * l`
+  (`MonoidHom.map_mul_zpow_mul_inv_zpow_add_two_mul`, and
+  `MonoidHom.map_mul_pow_mul_inv_pow_add_two_mul` for natural ranks when `U` is only a monoid);
+* in a commutative target the twisted images invert via `ν ↦ ν⁻¹ * u ^ k`
+  (`MonoidHom.map_inv_mul_zpow_mul_inv_zpow_eq_inv`);
+* in a commutative target, for injective `b` and even `k + l`, the twisted images of `ν` at rank `k`
+  and `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly when `ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`
+  (`MonoidHom.map_mul_inv_zpow_mul_map_mul_inv_zpow_eq_inv_iff`).
+
+For natural numbers `n` and `m`:
+
+* `u ^ m` at rank `n + m` yields `υ ^ ((m : ℤ) - n)` (`MonoidHom.map_pow_mul_inv_pow_add`);
+* twisting by `u ^ (n / 2)` reduces rank `n` to parity
+  (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`, and
+  `MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite` for the inverse).
 
 ## Provenance
 
@@ -158,17 +165,15 @@ theorem inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite {u : U} {υ : G} (hu : b 
   · rw [inv_inv]
   · rw [mul_inv, inv_inv, inv_inv]
 
-/-- If `b` is injective, `b u = υ ^ 2` and `k + l` is even, then the twisted images of `ν` at rank
-`k` and of `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly when
+/-- If `b` is injective, `b u = υ ^ 2` and `k + l` is even, for integers `k` and `l`, then the
+twisted images of `ν` at rank `k` and of `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly when
 `ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`. -/
-theorem map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff (hb : Function.Injective b) {u : U} {υ : G}
-    (hu : b u = υ ^ 2) (ν ν' μ : U) {k l : ℕ} (hkl : Even (k + l)) :
+theorem map_mul_inv_zpow_mul_map_mul_inv_zpow_eq_inv_iff (hb : Function.Injective b) {u : U}
+    {υ : G} (hu : b u = υ ^ 2) (ν ν' μ : U) {k l : ℤ} (hkl : Even (k + l)) :
     (b ν * υ⁻¹ ^ k) * (b ν' * υ⁻¹ ^ l) = (b μ)⁻¹ ↔ ν * ν' = μ⁻¹ * u ^ ((k + l) / 2) := by
-  have h := map_mul_pow_div_two_mul_inv_pow_eq_ite b hu μ⁻¹ (k + l)
-  rw [ite_eq_left hkl, map_inv] at h
-  have hadd := map_mul_mul_inv_zpow_add b υ ν ν' k l
-  norm_cast at hadd
-  rw [← hadd, ← h, mul_left_inj, hb.eq_iff]
+  have h := map_mul_zpow_mul_inv_zpow_add_two_mul b hu μ⁻¹ 0 ((k + l) / 2)
+  rw [zero_add, Int.two_mul_ediv_two_of_even hkl, zpow_zero, mul_one, map_inv] at h
+  rw [← map_mul_mul_inv_zpow_add, ← h, mul_left_inj, hb.eq_iff]
 
 end CommGroupTarget
 
