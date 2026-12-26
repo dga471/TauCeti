@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FockUnitary
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Analytic
 
 /-!
@@ -32,8 +33,10 @@ complex conjugate, that of `-λ_w`.
 The kernel is defined for every `l`, and it is continuous for every `l`. That it is a cusp kernel
 (`TauCeti.IsCuspKernel`) needs a gap between the entries of each `l_w` of different signs
 (`TauCeti.DiscreteSeries.HasGap`) and is not proved here.
-`TauCeti.CMType.isCuspKernel_prod_unitaryAt` reduces it to the idempotency, moments and decay of the
-Flensted-Jensen kernels at each place.
+For a measure that `Φ.placeEquiv s` carries to a product measure,
+`TauCeti.CMType.isCuspKernel_prod_unitaryAt` reduces it to four conditions on the Flensted-Jensen
+kernel `e_w` at each place `w`: idempotency, the moment, the decay, and a continuous compactly
+supported `α_w` with `α_w ∗ e_w = e_w`.
 
 ## Main definitions
 
@@ -96,10 +99,8 @@ theorem discreteSeriesKernel_one :
 
 /-- The discrete-series kernel is continuous on `G_∞(s)`, for every doubled parameter `l`. -/
 theorem continuous_discreteSeriesKernel : Continuous (Φ.discreteSeriesKernel s l) := by
-  refine continuous_finsetProd _ fun w _ ↦ ?_
-  have h : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) = Fock.unitaryGroup s :=
-    congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s).symm
-  exact (continuous_flenstedJensenKernel s (l w)).comp
-    ((Φ.continuous_unitaryAt w s).subtypeVal.subtype_mk fun x ↦ h.le (Φ.unitaryAt w s x).property)
+  simp only [funext (Φ.discreteSeriesKernel_apply s l), ← coe_fockUnitaryAt]
+  exact continuous_finsetProd _ fun w _ ↦
+    (continuous_flenstedJensenKernel s (l w)).comp (continuous_fockUnitaryAt Φ w s)
 
 end TauCeti.CMType

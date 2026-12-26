@@ -50,59 +50,64 @@ namespace TauCeti.DiscreteSeries
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
+/-- The quotient `(g, u, v) ↦ m_Λ(a_g u) / m_{-(λ+ρ)}(v a_g⁻¹ g u)`, whose value at `(g, k, k*)` is
+the factor depending on `g` in the integrand of Flensted-Jensen's function, is jointly complex
+analytic at `(g, k, k*)` for `g ∈ U(ε)` and `k` in the maximal compact subgroup. -/
+private theorem analyticAt_integrandQuotient (l : ι → ℤ) {g : Matrix ι ι ℂ}
+    (hg : gᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * g = diagonal fun i ↦ ((ε i : ℤ) : ℂ))
+    (k : maxCompact ε) :
+    AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      (compactPart ε p.1 * p.2.1).principalMinorProd (lowestKType ε l) /
+        (p.2.2 * ((compactPart ε p.1)⁻¹ * p.1) * p.2.1).principalMinorProd (-paramAddRho l))
+      (g, ((k : GL ι ℂ) : Matrix ι ι ℂ), star ((k : GL ι ℂ) : Matrix ι ι ℂ)) := by
+  set x : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ :=
+    (g, ((k : GL ι ℂ) : Matrix ι ι ℂ), star ((k : GL ι ℂ) : Matrix ι ι ℂ))
+  have hdet : ((k : GL ι ℂ) : Matrix ι ι ℂ).det ≠ 0 := GeneralLinearGroup.det_ne_zero _
+  have ha : (compactPart ε g).det ≠ 0 := det_compactPart_ne_zero hg
+  have hacc := (isStrictlyAccretive_inv_compactPart_mul ε hg).conjTranspose_mul_mul_of_isUnit
+    (k : GL ι ℂ).isUnit
+  have h₁ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      p.1 i j) x := analyticAt_fst.matrix_apply i j
+  have h₂ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      p.2.1 i j) x := (analyticAt_fst.comp analyticAt_snd).matrix_apply i j
+  have h₃ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      p.2.2 i j) x := (analyticAt_snd.comp analyticAt_snd).matrix_apply i j
+  have hc (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      compactPart ε p.1 i j) x := by
+    simp only [compactPart_apply]
+    split_ifs
+    · exact h₁ i j
+    · exact analyticAt_const
+  refine (analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply hc h₂) ?_ _).div
+    (analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_mul_apply h₃
+      (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_inv_apply hc ha) h₁)) h₂) ?_ _) ?_
+  · rw [det_mul]
+    exact mul_ne_zero ha hdet
+  · exact hacc.det_ne_zero
+  · exact hacc.principalMinorProd_ne_zero _
+
 /-- The analyticity of `analyticAt_flenstedJensen` in the matrix itself. -/
 private theorem analyticAt_flenstedJensen_matrix (l : ι → ℤ) {g : Matrix ι ι ℂ}
     (hg : star g * signMatrix ε * g = signMatrix ε) : AnalyticAt ℂ (flenstedJensen ε l) g := by
-  have hg' : gᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * g = diagonal fun i ↦ ((ε i : ℤ) : ℂ) := by
-    rwa [signMatrix_eq_diagonal, star_eq_conjTranspose] at hg
-  -- The integrand is the weight `conj m_Λ(k)` times `m_Λ(a_g u) / m_{-(λ+ρ)}(v a_g⁻¹ g u)`, which
-  -- is jointly analytic in `(g, u, v)`, evaluated at `(u, v) = (k, k*)`.
-  let φ : maxCompact ε → Matrix ι ι ℂ × Matrix ι ι ℂ := fun k ↦
-    (((k : GL ι ℂ) : Matrix ι ι ℂ), star ((k : GL ι ℂ) : Matrix ι ι ℂ))
+  rw [signMatrix_eq_diagonal, star_eq_conjTranspose] at hg
+  -- The integrand is the weight `conj m_Λ(k)` times the quotient of `analyticAt_integrandQuotient`
+  -- evaluated at `(u, v) = (k, k*)`.
   have hval : Continuous fun k : maxCompact ε ↦ ((k : GL ι ℂ) : Matrix ι ι ℂ) :=
     Units.continuous_val.comp continuous_subtypeVal
-  have hφ : Continuous φ := hval.prodMk hval.star
-  let F : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ → ℂ := fun p ↦
-    (compactPart ε p.1 * p.2.1).principalMinorProd (lowestKType ε l) /
-      (p.2.2 * ((compactPart ε p.1)⁻¹ * p.1) * p.2.1).principalMinorProd (-paramAddRho l)
-  have hF : ∀ y ∈ range φ, AnalyticAt ℂ F (g, y) := by
-    rintro _ ⟨k, rfl⟩
-    have hdet : ((k : GL ι ℂ) : Matrix ι ι ℂ).det ≠ 0 := GeneralLinearGroup.det_ne_zero _
-    have ha : (compactPart ε g).det ≠ 0 := det_compactPart_ne_zero hg'
-    have hacc := (isStrictlyAccretive_inv_compactPart_mul ε hg').conjTranspose_mul_mul_of_isUnit
-      (k : GL ι ℂ).isUnit
-    have h₁ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
-        p.1 i j) (g, φ k) := analyticAt_fst.matrix_apply i j
-    have h₂ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
-        p.2.1 i j) (g, φ k) := (analyticAt_fst.comp analyticAt_snd).matrix_apply i j
-    have h₃ (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
-        p.2.2 i j) (g, φ k) := (analyticAt_snd.comp analyticAt_snd).matrix_apply i j
-    have hc (i j : ι) : AnalyticAt ℂ (fun p : Matrix ι ι ℂ × Matrix ι ι ℂ × Matrix ι ι ℂ ↦
-        compactPart ε p.1 i j) (g, φ k) := by
-      simp only [compactPart_apply]
-      split_ifs
-      · exact h₁ i j
-      · exact analyticAt_const
-    refine (analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply hc h₂) ?_ _).div
-      (analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_mul_apply h₃
-        (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_inv_apply hc ha) h₁)) h₂) ?_ _) ?_
-    · rw [det_mul]
-      exact mul_ne_zero ha hdet
-    · exact hacc.det_ne_zero
-    · exact hacc.principalMinorProd_ne_zero _
+  have hφ : Continuous fun k : maxCompact ε ↦
+      (((k : GL ι ℂ) : Matrix ι ι ℂ), star ((k : GL ι ℂ) : Matrix ι ι ℂ)) := hval.prodMk hval.star
   have hint : Integrable (fun k : maxCompact ε ↦
       conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)))
       (haarProb (maxCompact ε)) :=
     (Complex.continuous_conj.comp
       (continuous_principalMinorProd_maxCompact ε _)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  have hI : AnalyticAt ℂ (fun q ↦ ∫ k, conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd
-      (lowestKType ε l)) • F (q, φ k) ∂haarProb (maxCompact ε)) g :=
-    analyticAt_integral_smul (isCompact_range hφ) hφ mem_range_self hF hint
+  have hI := analyticAt_integral_smul (isCompact_range hφ) hφ mem_range_self
+    (forall_mem_range.2 (analyticAt_integrandQuotient l hg)) hint
   refine (hI.div_const (c := (kTypeNormSq ε (lowestKType ε l) : ℂ))).congr (.of_forall fun q ↦ ?_)
   rw [flenstedJensen_def, flenstedJensenIntegral_def]
   refine congrArg (· / _) (integral_congr_ae (.of_forall fun k ↦ ?_))
-  simp only [F, φ, smul_eq_mul]
+  simp only [smul_eq_mul]
   ring
 
 /-- **Flensted-Jensen's function is complex analytic at every point of `U(ε)`**, for every doubled
@@ -121,7 +126,7 @@ theorem continuous_flenstedJensen (l : ι → ℤ) :
   continuous_iff_continuousAt.2 fun g ↦
     (analyticAt_flenstedJensen_matrix l (mem_unitaryGroupOf_iff.1 g.property)).continuousAt.comp
       (f := fun g : unitaryGroup ε ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ))
-      (Units.continuous_val.comp continuous_subtypeVal).continuousAt
+      unitaryGroupOf.continuous_val.continuousAt
 
 /-- The Flensted-Jensen kernel `e_λ = deg_λ · conj c_λ` is continuous on `U(ε)`. -/
 theorem continuous_flenstedJensenKernel {n : ℕ} (ε : Fin n → ℤˣ)
