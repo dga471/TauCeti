@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Coefficients
 import TauCeti.Algebra.Algebra.PeriodicSequences.Perfect
 import TauCeti.Algebra.Algebra.PeriodicSequences.Splitting
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Line.Koszul
+import TauCeti.GroupTheory.Torsion.Basic
 import TauCeti.RingTheory.Perfectoid.PadicTest.RootSystem
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.FlatBaseChange
 
@@ -91,6 +92,8 @@ private noncomputable def rootSystemEquivAt {c : PadicTest p R}
       ((x n).val k).untilt = c.structureMap (ω n) ^ k * r n)
     (d : PadicTest p R) : (homTilt (Per c)).obj d ≃
       (incl _ ⋙ compatibleRootsAt ω algFunctor hω₁ (r (ofAdd 1) : algFunctor.obj c)).obj d :=
+  -- the two subtype predicates agree after unfolding `compatibleRootsAt_obj`, `algFunctor_map`
+  -- and `homTilt_obj`, by definition
   (rootSystemEquiv (apply_ne_zero_of_isUnit hr d) hx (hω d)).trans
     (Equiv.subtypeEquivRight fun _ ↦ Iff.rfl)
 
@@ -103,6 +106,8 @@ private lemma rootSystemEquivAt_apply_val {c : PadicTest p R}
     (d : PadicTest p R) (φ : (homTilt (Per c)).obj d) :
     (ConcreteCategory.hom (rootSystemEquivAt ω hω₁ hω hr hx d).toIso.hom φ).val =
       (rootSystemOfHom ω hx φ, baseOfHom φ) :=
+  -- `Equiv.subtypeEquivRight` keeps the underlying pair, once `compatibleRootsAt_obj`,
+  -- `algFunctor_map` and `homTilt_obj` are unfolded, by definition
   Prod.ext (rootSystemEquiv_apply_fst (apply_ne_zero_of_isUnit hr d) hx (hω d) φ)
     (rootSystemEquiv_apply_snd (apply_ne_zero_of_isUnit hr d) hx (hω d) φ)
 
@@ -118,14 +123,16 @@ private noncomputable def rootSystemIso {c : PadicTest p R}
   NatIso.ofComponents (fun d ↦ (rootSystemEquivAt ω hω₁ hω hr hx d).toIso) fun {d d'} f ↦ by
     ext φ
     refine Subtype.ext ((rootSystemEquivAt_apply_val ω hω₁ hω hr hx d' _).trans (Prod.ext ?_ ?_))
-    · refine (rootSystemOfHom_comp hx φ f).trans
+    · refine ((congrArg (rootSystemOfHom ω hx) (homTilt_map (b := Per c) d f φ)).trans
+        (rootSystemOfHom_comp hx φ f)).trans
         (Eq.symm ((compatibleRootsAt_map_fst ω algFunctor hω₁ _ _ _).trans ?_))
       -- the exponent of `ω` along a map of tests is `0`, and `algFunctor.map f` is `f`, by
       -- definition
       exact (congrArg (· * _) (pow_zero _)).trans ((one_mul _).trans
         (congrArg (fun z : Multiplicative ℚ≥0 →* d.ProdRing ↦ f.toRingHom.toMonoidHom.comp z)
           (congrArg Prod.fst (rootSystemEquivAt_apply_val ω hω₁ hω hr hx d φ))))
-    · exact (baseOfHom_comp φ f).trans (congrArg (· ≫ f)
+    · exact ((congrArg baseOfHom (homTilt_map (b := Per c) d f φ)).trans
+        (baseOfHom_comp φ f)).trans (congrArg (· ≫ f)
         (congrArg Prod.snd (rootSystemEquivAt_apply_val ω hω₁ hω hr hx d φ)).symm)
 
 /-- The image of `φ` under `rootSystemIso` is the root system `rootSystemOfHom φ`, over the map
@@ -153,11 +160,17 @@ private lemma rootSystemIso_hom_app_actionOne {c : PadicTest p R}
   refine Subtype.ext (Prod.ext
     ((compatibleRootsAt_actionOne_app_fst ω algFunctor hω₁ _ d _).trans ?_)
     ((compatibleRootsAt_actionOne_app_snd ω algFunctor hω₁ _ d _).trans ?_))
-  · exact (congrArg (fun z : Multiplicative ℚ≥0 →* d.ProdRing ↦
-        (algebraMap R d.ProdRing : R →* d.ProdRing).comp ω * z) (congrArg Prod.fst (hval φ))).trans
-      ((congrArg (fun g : R →+* d.ProdRing ↦
-        (g : R →* d.ProdRing).comp ω * rootSystemOfHom ω hx φ) (algebraMap_prodRing d)).trans
-        ((rootSystemOfHom_comp_shift hx φ).symm.trans (congrArg Prod.fst (hval _)).symm))
+  · refine Eq.trans ?_ (congrArg Prod.fst (hval _)).symm
+    -- `algFunctor.obj d` is `d.ProdRing`, by definition (`algFunctor_obj`)
+    calc _ = ((algebraMap R d.ProdRing : R →* d.ProdRing).comp ω * rootSystemOfHom ω hx φ :
+            Multiplicative ℚ≥0 →* d.ProdRing) :=
+          congrArg (fun z : Multiplicative ℚ≥0 →* d.ProdRing ↦
+            (algebraMap R d.ProdRing : R →* d.ProdRing).comp ω * z) (congrArg Prod.fst (hval φ))
+      _ = d.structureMap.toMonoidHom.comp ω * rootSystemOfHom ω hx φ :=
+          congrArg (fun g : R →+* d.ProdRing ↦
+            (g : R →* d.ProdRing).comp ω * rootSystemOfHom ω hx φ) (algebraMap_prodRing d)
+      _ = rootSystemOfHom ω hx (φ.comp (periodicSequences.shift _ _)) :=
+          (rootSystemOfHom_comp_shift hx φ).symm
   · exact (congrArg Prod.snd (hval φ)).trans
       ((baseOfHom_comp_shift φ).symm.trans (congrArg Prod.snd (hval _)).symm)
 
@@ -196,9 +209,9 @@ theorem isLineFor_compatibleRootsAtProj
   let e₀ := rootSystemIso ω hω₁ hω hv hx
   let e : incl _ ⋙ compatibleRootsAt ω algFunctor hω₁ (r (ofAdd 1) : algFunctor.obj c) ≅
       tilt ⋙ coyoneda.obj (Opposite.op E) :=
-    -- `ofHom` and `Hom.hom` are inverse, and `tilt` acts as `homTilt` does, by definition
-    e₀.symm ≪≫ NatIso.ofComponents (fun _ ↦ Equiv.toIso
-      ⟨CommAlgCat.ofHom, CommAlgCat.Hom.hom, fun _ ↦ rfl, fun _ ↦ rfl⟩) fun _ ↦ rfl
+    -- naturality: `tilt` acts as `homTilt` does, by definition
+    e₀.symm ≪≫ NatIso.ofComponents (fun d ↦ (ConcreteCategory.homEquiv
+      (C := CommAlgCat (PreTilt R p)) (X := E) (Y := tilt.obj d)).symm.toIso) fun _ ↦ rfl
   have he (d : PadicTest p R) (φ : Per c →ₐ[PreTilt R p] d.TiltRing) :
       e.hom.app d (e₀.hom.app d φ) = CommAlgCat.ofHom φ :=
     congrArg CommAlgCat.ofHom (e₀.hom_inv_id_app_apply d φ) -- `e.hom` is `e₀.inv` then `ofHom`
