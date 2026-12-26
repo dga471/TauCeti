@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
+import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
 # The level modulus of a descent pair
@@ -19,12 +20,15 @@ the twist places and whose infinite part is empty, with `M` the product of the c
 `Q` the product of the twist places.
 
 The modulus packages the level places as a single ideal, the form in which the finite theta datum
-of the pair is read: the block datum is a function of the reductions of a matrix modulo `M ^ 2 · Q`
-(`TauCeti.WeilData.modDatum` consumes a conjugation-free modulus together with such a function).
-Its one structural property is that it is **conjugation-free**
+of the pair is read: the block datum is a function of the reductions of a matrix at the level
+places, that is, modulo `M · Q`, the case `c = 1`. (`TauCeti.WeilData.modDatum` consumes a
+conjugation-free modulus together with such a function.) For `c ≥ 1` the same datum can also be read
+modulo `M ^ c · Q`, by pulling the function back along reduction to `M · Q`.
+
+The level modulus is **conjugation-free**
 (`TauCeti.ThetaLift.DescentPair.isConjFree_levelModulus`): no finite place divides both its finite
 part and the conjugate of its finite part, because every prime dividing the finite part is a level
-place and no level place is conjugate to a level place. Equivalently, for a nonzero exponent its
+place and no level place is conjugate to a level place. Moreover, for a nonzero exponent its
 support is exactly the level places
 (`TauCeti.ThetaLift.DescentPair.support_levelModulus`).
 
@@ -67,38 +71,28 @@ variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : 
 product of the `c`-th powers of the chosen places and the first powers of the twist places, and
 whose infinite part is empty. Here `M` is the product of the chosen places `O.chosen` and `Q` the
 product of the twist places `O.twist`. -/
-def levelModulus (c : ℕ) : Modulus E where
-  finitePart := (∏ w ∈ O.chosen, w.asIdeal) ^ c * ∏ w ∈ O.twist, w.asIdeal
-  finitePart_ne_bot := by
-    have h : ∀ s : Finset (HeightOneSpectrum (𝓞 E)),
-        ∏ w ∈ s, Ideal.absNorm w.asIdeal ≠ 0 :=
-      fun s ↦ Finset.prod_ne_zero_iff.mpr fun w _ ↦ Ideal.absNorm_eq_zero_iff.not.mpr w.ne_bot
-    rw [ne_eq, ← Ideal.absNorm_eq_zero_iff]
-    simp only [map_mul, map_pow, map_prod]
-    exact mul_ne_zero (pow_ne_zero _ (h _)) (h _)
-  infinitePart := ∅
+def levelModulus (c : ℕ) : Modulus E :=
+  Modulus.ofIdeal ((∏ w ∈ O.chosen, w.asIdeal) ^ c * ∏ w ∈ O.twist, w.asIdeal)
+    (mul_ne_zero (pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun w _ ↦ w.ne_bot))
+      (Finset.prod_ne_zero_iff.mpr fun w _ ↦ w.ne_bot))
 
 /-- The finite part of the level modulus is `M ^ c · Q`. -/
+@[simp]
 theorem finitePart_levelModulus (c : ℕ) :
     (O.levelModulus c).finitePart =
       (∏ w ∈ O.chosen, w.asIdeal) ^ c * ∏ w ∈ O.twist, w.asIdeal :=
-  (rfl)
+  Modulus.ofIdeal_finitePart _ _
 
 /-- A finite place whose prime contains the finite part of the level modulus is a level place: a
 chosen place or a twist place. -/
 theorem mem_levelPlaces_of_finitePart_le {c : ℕ} {v : HeightOneSpectrum (𝓞 E)}
     (h : (O.levelModulus c).finitePart ≤ v.asIdeal) : v ∈ O.levelPlaces := by
   have : v.asIdeal.IsPrime := v.isPrime
-  -- A product of prime ideals is contained in `v.asIdeal` exactly when `v` occurs in it, both the
-  -- occurring prime and `v.asIdeal` being maximal.
-  have key : ∀ s : Finset (HeightOneSpectrum (𝓞 E)),
-      ∏ w ∈ s, w.asIdeal ≤ v.asIdeal → v ∈ s := fun s hs ↦ by
-    obtain ⟨w, hw, hwle⟩ := (Ideal.IsPrime.prod_le v.isPrime).mp hs
-    exact (HeightOneSpectrum.ext_iff.mpr
-      ((w.isPrime.isMaximal w.ne_bot).eq_of_le v.isPrime.ne_top hwle)) ▸ hw
   rw [finitePart_levelModulus, Ideal.IsPrime.mul_le v.isPrime] at h
   rw [mem_levelPlaces]
-  exact h.imp (fun h ↦ key _ (Ideal.IsPrime.le_of_pow_le h)) (key _)
+  exact h.imp
+    (fun h ↦ HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mp (Ideal.IsPrime.le_of_pow_le h))
+    HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mp
 
 /-- The **level modulus is conjugation-free**: no finite place divides both its finite part and the
 conjugate of its finite part. Every such divisor is a level place, and no level place is conjugate
@@ -110,16 +104,13 @@ theorem isConjFree_levelModulus (c : ℕ) : (O.levelModulus c).IsConjFree :=
 
 /-- For a nonzero exponent the support of the level modulus is the set of level places: the places
 dividing `M ^ c · Q` are exactly the chosen and twist places. -/
+@[simp]
 theorem support_levelModulus {c : ℕ} (hc : c ≠ 0) :
     (O.levelModulus c).support = O.levelPlaces := by
   ext v
-  rw [Modulus.mem_support_iff]
-  refine ⟨fun hdvd ↦ O.mem_levelPlaces_of_finitePart_le (Ideal.dvd_iff_le.mp hdvd), fun hv ↦ ?_⟩
-  rw [mem_levelPlaces] at hv
-  rw [finitePart_levelModulus]
-  rcases hv with hv | hv
-  · exact ((Finset.dvd_prod_of_mem _ hv).trans (dvd_pow_self _ hc)).mul_right _
-  · exact (Finset.dvd_prod_of_mem _ hv).mul_left _
+  rw [Modulus.mem_support_iff, finitePart_levelModulus, v.prime.dvd_mul,
+    v.prime.dvd_pow_iff_dvd hc, HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff,
+    HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff, mem_levelPlaces]
 
 end DescentPair
 
