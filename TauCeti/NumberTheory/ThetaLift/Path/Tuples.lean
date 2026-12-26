@@ -92,14 +92,17 @@ matrices on each edge. -/
 @[simp] theorem card_tuplesOn [Fintype R] (w : Finset E) :
     (tuplesOn R r p q w).card =
       ∏ e ∈ w, Fintype.card (Matrix (Fin (r (q e))) (Fin (r (p e))) R) :=
-  card_toFinset_setOf_forall_notMem_eq w 0
+  (card_toFinset_setOf_forall_notMem_eq w 0).trans
+    (prod_coe_sort w fun e ↦ Fintype.card (Matrix (Fin (r (q e))) (Fin (r (p e))) R))
 
 end Zero
 
 variable [CommRing R] [Finite R]
 
-/-- A basis change `g` at the nodes preserves and reflects being supported on `w`. -/
-theorem changeEdgeBases_mem_tuplesOn_iff (g : ∀ v, GL (Fin (r v)) R) {S : EdgeTuple R r p q} :
+/-- A basis change `g` at the nodes preserves and reflects being supported on `w`. It takes priority
+over `mem_tuplesOn`, so that `simp` removes the basis change before unfolding membership. -/
+@[simp high] theorem changeEdgeBases_mem_tuplesOn_iff (g : ∀ v, GL (Fin (r v)) R)
+    {S : EdgeTuple R r p q} :
     changeEdgeBases p q g S ∈ tuplesOn R r p q w ↔ S ∈ tuplesOn R r p q w := by
   have h (g : ∀ v, GL (Fin (r v)) R) {S : EdgeTuple R r p q} (hS : S ∈ tuplesOn R r p q w) :
       changeEdgeBases p q g S ∈ tuplesOn R r p q w :=
