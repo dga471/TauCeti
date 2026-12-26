@@ -84,11 +84,7 @@ theorem existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow {K : Type*} [Monoid K]
     have hker : υ ^ 2 ∈ res.ker := by rw [mem_ker, map_pow, hυ]
     rw [← map_mul, ← zpow_add, ← two_mul, zpow_mul, zpow_ofNat]
     exact res.ker.zpow_mem hker k
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, hsq]⟩
-  calc
-    res χ = res χ * (res (υ ^ k) * res (υ ^ k)) := by rw [hsq, mul_one]
-    _ = (res χ * res (υ ^ k)) * res (υ ^ k) := (mul_assoc _ _ _).symm
-    _ = res (υ ^ k) := by rw [h, one_mul]
+  exact ⟨fun h ↦ left_inv_eq_right_inv h hsq, fun h ↦ by rw [h, hsq]⟩
 
 end GroupTarget
 
