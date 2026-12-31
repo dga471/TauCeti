@@ -20,10 +20,10 @@ group of `T`. If the zero terms `ev_Λ` along the Lagrangians `Λ` of `S` are su
 `g ↦ |ℓ(ω(g, 1) f)| - ∑_Λ |ev_Λ(ω(g, 1) vac)|` is bounded above for every `f`, then `ℓ = 0`.
 
 The proof works at a split place `w` where the data are vacua: the Hecke transfer bounds
-`|λ| |ℓ(ω(g, 1) f)|` by `∑_U |c_U| |ℓ(ω(g r_U, 1) f)|`, while the zero terms satisfy the same relation
-with equality, so the maximum principle gives `|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. This bound
-does not depend on `f`, so scaling `f` forces `ℓ(f) = 0` on the polynomial translates of the vacuum,
-which span.
+`|λ| |ℓ(ω(g, 1) f)|` by `∑_U |c_U| |ℓ(ω(g r_U, 1) f)|`, while the zero terms satisfy the same
+relation with equality, so the maximum principle gives
+`|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. This bound does not depend on `f`, so scaling `f`
+forces `ℓ(f) = 0` on the polynomial translates of the vacuum, which span.
 
 ## Main results
 
@@ -96,8 +96,8 @@ theorem sum_norm_mul_norm_zeroTerm_eq [Fintype (Submodule 𝔽_w (n → 𝔽_w))
     (q_w : ℝ) ^ (finrank 𝔽_w U).choose 2 * ρ U
   have ht (U) : 0 ≤ t U := mul_nonneg (by positivity) (hρ0 U)
   have hct (U : Submodule 𝔽_w (n → 𝔽_w)) : qPochhammer (-(q_w : ℂ) ^ p) (q_w : ℂ) k *
-      ((-(-(q_w : ℂ) ^ p * (q_w : ℂ) ^ k / β)) ^ finrank 𝔽_w U * (q_w : ℂ) ^ (finrank 𝔽_w U).choose 2) *
-      (β ^ finrank 𝔽_w U * (ρ U * v)) =
+      ((-(-(q_w : ℂ) ^ p * (q_w : ℂ) ^ k / β)) ^ finrank 𝔽_w U *
+        (q_w : ℂ) ^ (finrank 𝔽_w U).choose 2) * (β ^ finrank 𝔽_w U * (ρ U * v)) =
         (t U : ℂ) * (qPochhammer (-(q_w : ℂ) ^ p) (q_w : ℂ) k * v) := by
     have hb : β ^ finrank 𝔽_w U * β⁻¹ ^ finrank 𝔽_w U = 1 := by
       rw [← mul_pow, mul_inv_cancel₀ hβ, one_pow]
@@ -114,10 +114,10 @@ theorem sum_norm_mul_norm_zeroTerm_eq [Fintype (Submodule 𝔽_w (n → 𝔽_w))
     Real.norm_of_nonneg (Finset.sum_nonneg fun U _ ↦ ht U), Finset.sum_mul]
 
 include hθ in
-/-- **The bound at a split place.** Let `w ≠ w̄` be a place where `υ₁ ^ p` is unramified, let `ℓ` be
-a `G(T)`-invariant functional, and suppose that the zero terms are summable and that
-`|ℓ(ω(·, 1) f)| - ∑_Λ |ev_Λ(ω(·, 1) vac)|` is bounded above for every `f`. Then every `f` that
-is a vacuum at `w` satisfies `|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. -/
+/-- **The bound at a split place.** Let `w` be a place different from its conjugate where `υ₁ ^ p`
+is unramified, let `ℓ` be a `G(T)`-invariant functional, and suppose that the zero terms are
+summable and that `|ℓ(ω(·, 1) f)| - ∑_Λ |ev_Λ(ω(·, 1) vac)|` is bounded above for every `f`. Then
+every `f` that is a vacuum at `w` satisfies `|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. -/
 theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.card n = 2 * p)
     (hp : 0 < p) (hk : Fintype.card n' = 2 * p + k) (hk0 : 0 < k) (hw : w.conjPlace ≠ w)
     (ha : (ofNormOneHom (normOneAutomorphicRestriction W.υ ^ p)).conductorExponent w = 0)
@@ -174,8 +174,8 @@ theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.
   linarith
 
 include hθ in
-/-- **Invariant functionals dominated by the zero terms vanish.** Let `S` have rank `2 p > 0` and `T`
-rank `m > 2 p`, and let `ℓ` be invariant under the group of `T`. If the zero terms are summable
+/-- **Invariant functionals dominated by the zero terms vanish.** Let `S` have rank `2 p > 0` and
+`T` rank `m > 2 p`, and let `ℓ` be invariant under the group of `T`. If the zero terms are summable
 over the Lagrangians of `S` and `g ↦ |ℓ(ω(g, 1) f)| - ∑_Λ |ev_Λ(ω(g, 1) vac)|` is bounded above
 for every `f`, then `ℓ = 0`. -/
 theorem eq_zero_of_bddAbove_norm_sub_tsum_norm_zeroTerm {p : ℕ} (hn : Fintype.card n = 2 * p)
