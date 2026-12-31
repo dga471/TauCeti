@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NoncompactPart
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.PrincipalMinor
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
+import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 
 /-!
 # Noncompact decay of Flensted-Jensen's function
@@ -53,24 +52,25 @@ theorem norm_flenstedJensen_pow_four_le_of_shifted_gap {h : ℕ} (hl : l.Injecti
     (hgap : ∀ i j, ε i ≠ ε j → (h : ℤ) ≤ |paramAddRho l i - paramAddRho l j|)
     (g : TauCeti.Fock.unitaryGroup ε) :
     ‖flenstedJensen ε l g.val.val‖ ^ 4 ≤ ((1 + ‖noncompactPart ε g.val.val‖ ^ 2) ^ h)⁻¹ := by
-  obtain ⟨k, hk, hku, z, hz, hz_pos, hg⟩ :=
-    Matrix.unitaryGroupOf.exists_unitary_mul_posDef_eq signMatrix_mul_signMatrix g.property
-  have hk_mem : k ∈ maxCompact ε :=
-    (mem_maxCompact_iff ε).2 ⟨hk, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 hku⟩
-  have hk_diag := (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hk).1 hk_mem
-  have hkz : k.val⁻¹ * g.val.val = z.val := by
-    rw [hg, Units.val_mul, nonsing_inv_mul_cancel_left _ _ (isUnit_iff_ne_zero.2 k.det_ne_zero)]
+  obtain ⟨k, z, hz_pos, hg⟩ := exists_maxCompact_mul_posDef g
+  have hk := maxCompact_le_unitaryGroup ε k.property
+  have hk_diag := (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hk).1 k.property
+  have hkz : ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ * g.val.val = z.val.val := by
+    rw [hg, Units.val_mul, nonsing_inv_mul_cancel_left _ _
+      (isUnit_iff_ne_zero.2 (k : GL ι ℂ).det_ne_zero)]
   rw [flenstedJensen_eq_flenstedJensenIntegral hl hpar
     (isStrictlyAccretive_inv_compactPart_mul_coe g) hk_diag
     (hkz.symm ▸ hz_pos.isStrictlyAccretive), hkz]
-  have hz_form : z.valᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * z.val =
+  have hz_form : z.val.valᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * z.val.val =
       diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) := by
-    simpa only [signMatrix_eq_diagonal, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 hz
-  let D := ‖(compactPart ε z.val).det‖
+    simpa only [signMatrix_eq_diagonal, star_eq_conjTranspose] using
+      mem_unitaryGroupOf_iff.1 z.property
+  let D := ‖(compactPart ε z.val.val).det‖
   have hD : 0 < D := norm_pos_iff.2 (det_compactPart_ne_zero hz_form)
   have hDh : 0 < D ^ h := pow_pos hD _
   have hden (u : maxCompact ε) :
-      √(D ^ h) ≤ ‖(star u.val.val * z.val * u.val.val).principalMinorProd (-paramAddRho l)‖ := by
+      √(D ^ h) ≤
+        ‖(star u.val.val * z.val.val * u.val.val).principalMinorProd (-paramAddRho l)‖ := by
     have hu := mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 u.property
     refine le_of_sq_le_sq ?_ (norm_nonneg _)
     rw [Real.sq_sqrt hDh.le, star_eq_conjTranspose]
@@ -78,9 +78,9 @@ theorem norm_flenstedJensen_pow_four_le_of_shifted_gap {h : ℕ} (hl : l.Injecti
       (fun i j hij ↦ ?_) hu.1
       (compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 hu.2)
     simpa only [Pi.neg_apply, neg_sub_neg, abs_sub_comm] using hgap i j hij
-  have hbound := norm_flenstedJensenIntegral_le_inv (l := l) ⟨k, hk_mem⟩ z.val
+  have hbound := norm_flenstedJensenIntegral_le_inv (l := l) k z.val.val
     (Real.sqrt_pos.2 hDh) hden
-  have hnc : ‖noncompactPart ε g.val.val‖ = ‖noncompactPart ε z.val‖ := by
+  have hnc : ‖noncompactPart ε g.val.val‖ = ‖noncompactPart ε z.val.val‖ := by
     rw [hg, Units.val_mul]
     exact frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero
       (by simpa only [signMatrix_eq_diagonal, star_eq_conjTranspose] using
