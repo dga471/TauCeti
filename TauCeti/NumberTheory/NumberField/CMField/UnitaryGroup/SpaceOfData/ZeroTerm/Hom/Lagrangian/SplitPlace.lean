@@ -16,15 +16,16 @@ import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 /-!
 # The Hecke transfer at a split place, for invariant functionals and zero terms
 
-Let `E` be a CM field with Weil data, `w ≠ w̄` a split place of `E` with norm `q`, and `ω` the split
-Weil representation on the data of `Hom(S, T)`, for `S` of rank `2 p` and `T` of rank `m = 2 p + k`.
-This file makes the Hecke transfer at `w` explicit for functionals invariant under the group of `T`:
-on data that are vacua at `w`, `λ · ℓ(ω(g, 1) f) = ∑_U c_U · ℓ(ω(g r_U, 1) f)`, where `U` runs over
-the subspaces of `𝔽_wⁿ`, `r_U` are coset representatives at `w`, `λ = (-1; q)_m` and
-`c_U = (-q ^ p; q)_k (q ^ p q ^ k / β) ^ dim U q ^ (dim U choose 2)` with `β` the character at `w` of
-the trivial pair. For `k > 0` the weights satisfy `∑_U |c_U| < |λ|`. On the translates of the vacuum
-by the `r_U`, the zero terms along a Lagrangian are `β ^ dim U` times nonnegative multiples of one
-number.
+Let `E` be a CM field with Weil data, `w` a place of `E` different from its conjugate, of norm `q`,
+and `ω` the split Weil representation on the data of `Hom(S, T)`, for `S` of rank `2 p` and `T` of
+rank `m = 2 p + k`. This file makes the Hecke transfer at `w` explicit for functionals invariant
+under the group of `T`: on data that are vacua at `w`,
+`λ · ℓ(ω(g, 1) f) = ∑_U c_U · ℓ(ω(g r_U, 1) f)`, where `U` runs over the subspaces of `𝔽_wⁿ`,
+`r_U` are coset representatives at `w`, `λ = (-1; q)_m` and
+`c_U = (-q ^ p; q)_k (q ^ p q ^ k / β) ^ dim U q ^ (dim U choose 2)` with `β` the character at `w`
+of the trivial pair. For `k > 0` the weights satisfy `∑_U |c_U| < |λ|`. On the translates of the
+vacuum by the `r_U`, the zero terms along a Lagrangian are `β ^ dim U` times nonnegative multiples
+of one number.
 
 ## Main results
 
