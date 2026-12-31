@@ -9,9 +9,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.SplitPlace
 import TauCeti.LinearAlgebra.Submodule.QPochhammer
 import TauCeti.LinearAlgebra.Submodule.QPochhammer.NormBound
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.GeneralLinearGroup
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # The Hecke transfer at a split place, for invariant functionals and zero terms
@@ -66,9 +67,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fint
 local notation3 "𝔽_w" => ResidueField (w.adicCompletionIntegers E)
 local notation3 "q_w" => Nat.card (𝓞 E ⧸ w.asIdeal)
 
-/-- At a uniformizer `π`, the character at `w` of the pair for `υ₁ ^ p` and the rank `2 p` takes the
-value `q ^ p`, where `q` is the norm of `w`. -/
-theorem splitPlaceCharacter_normOneAutomorphicRestriction_pow (p : ℕ)
+/-- At a uniformizer `π`, the character at `w` of the pair for `normOneAutomorphicRestriction W.υ ^ p`
+and the rank `2 p` takes the value `q ^ p`, where `q` is the norm of `w`. -/
+theorem coe_splitPlaceCharacter_normOneAutomorphicRestriction_pow_two_mul (p : ℕ)
     {π : (w.adicCompletion E)ˣ}
     (hπ : (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)) :
     (W.splitPlaceCharacter (normOneAutomorphicRestriction W.υ ^ p) (2 * p) w π : ℂ) =
@@ -85,13 +86,14 @@ theorem splitPlaceCharacter_normOneAutomorphicRestriction_pow (p : ℕ)
   have hc : W.υ (IdeleGroup.ofAdicCompletion (𝓞 E) E w π : IdeleClassGroup (𝓞 E) E) =
       W.υ.finiteComponent w π := by
     rw [finiteComponent_apply]
+    -- the idele is the image of `π` in the idele class group by definition
     rfl
   rw [_root_.pow_apply, Circle.coe_pow, hsq', _root_.pow_apply, hc, w.natCard_quotient_eq_sqrt_sq,
-    Units.val_pow_eq_pow_val]
-  rw [Subtype.coe_mk, ← pow_mul, ← pow_mul, ← mul_pow, mul_inv_cancel₀ hu, one_pow, one_mul]
+    Units.val_pow_eq_pow_val, Subtype.coe_mk, ← pow_mul, ← pow_mul, ← mul_pow, mul_inv_cancel₀ hu,
+    one_pow, one_mul]
 
 /-- At a uniformizer `π`, the character at `w` of the pair for the trivial character and the rank
-`m` has norm `q ^ (m / 2)`, where `q` is the norm of `w`. -/
+`m` has norm `√q ^ m`, where `q` is the norm of `w`. -/
 theorem norm_splitPlaceCharacter_one (m : ℕ) {π : (w.adicCompletion E)ˣ}
     (hπ : (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)) :
     ‖(W.splitPlaceCharacter 1 m w π : ℂ)‖ = Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) ^ m := by
@@ -101,16 +103,7 @@ theorem norm_splitPlaceCharacter_one (m : ℕ) {π : (w.adicCompletion E)ˣ}
     Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
 omit [IsCMField E] in
-/-- The image of an irreducible element of the integers of `E_w` is a uniformizer of `E_w`. -/
-theorem isUniformizer_algebraMap_of_irreducible {ϖ : w.adicCompletionIntegers E}
-    (hϖ : Irreducible ϖ) : (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer
-      (algebraMap _ (w.adicCompletion E) ϖ) :=
-  Valuation.isUniformizer_of_maximalIdeal_eq_span _
-    ((IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).mp hϖ)
-
-omit [IsCMField E] in
-/-- The residue field of `E_w` has as many elements as the residue field of `w`. -/
-theorem natCard_residueField_eq :
+private theorem natCard_residueField_eq :
     Nat.card 𝔽_w = Nat.card (𝓞 E ⧸ w.asIdeal) :=
   Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toEquiv
 
@@ -145,8 +138,8 @@ theorem qPochhammer_mul_apply_splitWeilRep_eq_sum
   have hα : (W.splitPlaceCharacter (normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
       (Fintype.card n) w π : ℂ) = (q_w : ℂ) ^ p := by
     rw [hp, hn]
-    exact W.splitPlaceCharacter_normOneAutomorphicRestriction_pow p
-      (by rw [← hπ]; exact isUniformizer_algebraMap_of_irreducible hϖ)
+    exact W.coe_splitPlaceCharacter_normOneAutomorphicRestriction_pow_two_mul p
+      (by rw [← hπ]; exact (Valuation.irreducible_iff_isUniformizer Valued.v ϖ).mp hϖ)
   obtain ⟨γ', hγ'⟩ : ∃ γ' : Submodule 𝔽_w (n' → 𝔽_w) → GL n' (w.adicCompletion E), ∀ U,
       ∃ A B : Matrix n' n' (w.adicCompletionIntegers E),
         A.map (algebraMap _ (w.adicCompletion E)) = γ' U ∧ A * B = ϖ • 1 ∧ A.residueKer = U := by
@@ -197,8 +190,7 @@ theorem sum_norm_qPochhammer_mul_lt_norm_qPochhammer [Fintype (Submodule 𝔽_w 
       mul_comm _ 2, pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
     have : (0 : ℝ) < q_w := Nat.cast_pos.mpr Nat.card_pos
     rw [div_le_iff₀ (by positivity)]
-    ring_nf
-    rfl
+    exact le_of_eq (by ring)
   have h := sum_submodule_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt (K := 𝔽_w)
     (V := n → 𝔽_w) (by rw [finrank_fintype_fun_eq_card, hn]) hp hk0 hy
   rwa [natCard_residueField_eq, ← hk] at h

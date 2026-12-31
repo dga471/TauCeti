@@ -7,9 +7,10 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian.SplitPlace
 import TauCeti.Analysis.Real.FiniteMaximumPrinciple
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 import TauCeti.NumberTheory.NumberField.CMField.Split.PlaceAvoidance
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Invariant functionals dominated by the zero terms vanish
@@ -103,10 +104,9 @@ theorem sum_norm_mul_norm_zeroTerm_eq [Fintype (Submodule 𝔽_w (n → 𝔽_w))
       rw [← mul_pow, mul_inv_cancel₀ hβ, one_pow]
     simp only [t]
     push_cast
-    field_simp
-    linear_combination ((q_w : ℂ) ^ (p * finrank 𝔽_w U) * (q_w : ℂ) ^ (k * finrank 𝔽_w U) *
-      (q_w : ℂ) ^ (finrank 𝔽_w U).choose 2 * qPochhammer (-(q_w : ℂ) ^ p) (q_w : ℂ) k * ρ U *
-        v) * hb
+    linear_combination (qPochhammer (-(q_w : ℂ) ^ p) (q_w : ℂ) k *
+      ((q_w : ℂ) ^ p * (q_w : ℂ) ^ k) ^ finrank 𝔽_w U * (q_w : ℂ) ^ (finrank 𝔽_w U).choose 2 *
+        ρ U * v) * hb
   rw [← norm_mul, W.qPochhammer_mul_apply_splitWeilRep_eq_sum h₄ h₇ hn hk hw ha hϖ hπ hγ
     (hL.zeroTerm_splitWeilRep_one_left T W hθ h₄ h₇) W.projOn_dataVacuum g]
   simp_rw [← norm_mul, hρ, ← hβd, hct, ← Finset.sum_mul, ← Complex.ofReal_sum]
@@ -114,22 +114,24 @@ theorem sum_norm_mul_norm_zeroTerm_eq [Fintype (Submodule 𝔽_w (n → 𝔽_w))
     Real.norm_of_nonneg (Finset.sum_nonneg fun U _ ↦ ht U), Finset.sum_mul]
 
 include hθ in
-/-- **The bound at a split place.** Let `w` be a place different from its conjugate where `υ₁ ^ p`
-is unramified, let `ℓ` be a `G(T)`-invariant functional, and suppose that the zero terms are
-summable and that `|ℓ(ω(·, 1) f)| - ∑_Λ |ev_Λ(ω(·, 1) vac)|` is bounded above for every `f`. Then
-every `f` that is a vacuum at `w` satisfies `|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. -/
+/-- **The bound at a split place.** Let `w` be a place different from its conjugate where
+`normOneAutomorphicRestriction W.υ ^ p` is unramified, let `ℓ` be a `G(T)`-invariant functional,
+and let `f` be a vacuum at `w`. Suppose that the zero terms of the translates `ω(g, 1) vac` are
+summable and that `|ℓ(ω(·, 1) f)| - ∑_Λ |ev_Λ(ω(·, 1) vac)|` is bounded above. Then
+`|ℓ(ω(g, 1) f)| ≤ ∑_Λ |ev_Λ(ω(g, 1) vac)|`. -/
 theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.card n = 2 * p)
     (hp : 0 < p) (hk : Fintype.card n' = 2 * p + k) (hk0 : 0 < k) (hw : w.conjPlace ≠ w)
     (ha : (ofNormOneHom (normOneAutomorphicRestriction W.υ ^ p)).conductorExponent w = 0)
     {ℓ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
     (hℓ : ∀ h f, ℓ (W.splitWeilRep s s' h₄ h₇ (1, h) f) = ℓ f)
-    (hsum : ∀ f, Summable fun L : {L : Submodule E (n → E) // V.gram.IsLagrangian L} ↦
-      L.property.zeroTerm T W θ f)
-    (hbdd : ∀ f, BddAbove (Set.range fun g : adelicUnitaryGroup E s ↦
+    (hsum : ∀ g : adelicUnitaryGroup E s, Summable fun L : {L : Submodule E (n → E) //
+      V.gram.IsLagrangian L} ↦ L.property.zeroTerm T W θ
+        (W.splitWeilRep s s' h₄ h₇ (g, 1) (W.dataVacuum (pairSigns s' s))))
+    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn (pairSigns s' s) {w} f = f)
+    (hbdd : BddAbove (Set.range fun g : adelicUnitaryGroup E s ↦
       ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g, 1) f)‖ - ∑' L : {L : Submodule E (n → E) //
         V.gram.IsLagrangian L}, ‖L.property.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (g, 1)
           (W.dataVacuum (pairSigns s' s)))‖))
-    {f : W.spaceOfData (pairSigns s' s)} (hf : W.projOn (pairSigns s' s) {w} f = f)
     (g : adelicUnitaryGroup E s) :
     ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g, 1) f)‖ ≤ ∑' L : {L : Submodule E (n → E) //
         V.gram.IsLagrangian L}, ‖L.property.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (g, 1)
@@ -151,7 +153,7 @@ theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.
       finrank 𝔽_w U * (q_w : ℂ) ^ (finrank 𝔽_w U).choose 2)
   set lam : ℂ := qPochhammer (-1) (q_w : ℂ) (Fintype.card n')
   have hl : ∑ U, ‖c U‖ < ‖lam‖ := W.sum_norm_qPochhammer_mul_lt_norm_qPochhammer hn hp hk hk0
-    (isUniformizer_algebraMap_of_irreducible hϖ)
+    ((Valuation.irreducible_iff_isUniformizer Valued.v ϖ).mp hϖ)
   have hsup (g' : adelicUnitaryGroup E s) :
       ∑ U, ‖c U‖ * ∑' L : {L : Submodule E (n → E) // V.gram.IsLagrangian L},
         ‖L.property.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (g' * r U, 1)
@@ -161,14 +163,14 @@ theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.
     simp only [← tsum_mul_left]
     rw [← Summable.tsum_finsetSum fun U _ ↦ (hsum _).norm.mul_left _]
     exact tsum_congr fun L ↦ W.sum_norm_mul_norm_zeroTerm_eq h₄ h₇ T hθ hn hk hw ha hϖ (π := π)
-      rfl hγ L.property g'
+      (Units.val_mk0 _).symm hγ L.property g'
   have hle (g' : adelicUnitaryGroup E s) : ‖lam‖ * ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g', 1) f)‖ ≤
       ∑ U, ‖c U‖ * ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g' * r U, 1) f)‖ := by
-    rw [← norm_mul, W.qPochhammer_mul_apply_splitWeilRep_eq_sum h₄ h₇ hn hk hw ha hϖ (π := π) rfl hγ
+    rw [← norm_mul, W.qPochhammer_mul_apply_splitWeilRep_eq_sum h₄ h₇ hn hk hw ha hϖ (π := π) (Units.val_mk0 _).symm hγ
       hℓ hf]
     exact (norm_sum_le _ _).trans_eq (by simp only [c, r, norm_mul])
   have h := nonpos_of_mul_le_sum (s := Finset.univ) (r := fun U g' ↦ g' * r U)
-    (fun _ _ ↦ norm_nonneg _) hl (hbdd f) (fun g' ↦ by
+    (fun _ _ ↦ norm_nonneg _) hl hbdd (fun g' ↦ by
       simp only [mul_sub, Finset.sum_sub_distrib, hsup]
       linarith [hle g']) g
   linarith
@@ -187,11 +189,12 @@ theorem eq_zero_of_bddAbove_norm_sub_tsum_norm_zeroTerm {p : ℕ} (hn : Fintype.
       ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g, 1) f)‖ - ∑' L : {L : Submodule E (n → E) //
         V.gram.IsLagrangian L}, ‖L.property.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (g, 1)
           (W.dataVacuum (pairSigns s' s)))‖))
-    (f : W.spaceOfData (pairSigns s' s)) : ℓ f = 0 := by
+    : ℓ = 0 := by
   classical
+  refine ContinuousLinearMap.ext fun f ↦ ?_
   obtain ⟨k, hk⟩ : ∃ k, Fintype.card n' = 2 * p + k := ⟨_, (Nat.add_sub_cancel' hm.le).symm⟩
   refine W.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero (S := ∅)
-    (by rw [projOn_empty]; rfl) fun P y _ ↦ ?_
+    (by rw [projOn_empty, one_apply_eq_self]) fun P y _ ↦ ?_
   obtain ⟨w, hw, hy, ha⟩ : ∃ w : HeightOneSpectrum (𝓞 E), w.conjPlace ≠ w ∧
       y ∈ integralBox ({w} ∪ conjPlace ⁻¹' {w}) ∧
         (ofNormOneHom (normOneAutomorphicRestriction W.υ ^ p)).conductorExponent w = 0 := by
@@ -216,7 +219,7 @@ theorem eq_zero_of_bddAbove_norm_sub_tsum_norm_zeroTerm {p : ℕ} (hn : Fintype.
     V.gram.IsLagrangian L}, ‖L.property.zeroTerm T W θ (W.splitWeilRep s s' h₄ h₇ (1, 1)
       (W.dataVacuum (pairSigns s' s)))‖)
   have h := W.norm_apply_splitWeilRep_le_tsum_norm_zeroTerm h₄ h₇ T hθ hn hp hk (by omega) hw ha
-    hℓ hsum hbdd (f := (a / ℓ φ) • φ) (by rw [map_smul, hφ]) 1
+    hℓ (fun g ↦ hsum _) (f := (a / ℓ φ) • φ) (by rw [map_smul, hφ]) (hbdd _) 1
   simp only [Prod.mk_one_one, map_one, one_apply_eq_self, map_smul, smul_eq_mul,
     div_mul_cancel₀ _ hne] at h ha'
   linarith
