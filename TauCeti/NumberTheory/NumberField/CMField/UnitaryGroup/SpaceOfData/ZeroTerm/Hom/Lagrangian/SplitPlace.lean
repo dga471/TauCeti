@@ -67,8 +67,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' : Type*} [Fint
 local notation3 "𝔽_w" => ResidueField (w.adicCompletionIntegers E)
 local notation3 "q_w" => Nat.card (𝓞 E ⧸ w.asIdeal)
 
-/-- At a uniformizer `π`, the character at `w` of the pair for `normOneAutomorphicRestriction W.υ ^ p`
-and the rank `2 p` takes the value `q ^ p`, where `q` is the norm of `w`. -/
+/-- At a uniformizer `π`, the character at `w` of the pair for
+`normOneAutomorphicRestriction W.υ ^ p` and the rank `2 p` takes the value `q ^ p`, where `q` is
+the norm of `w`. -/
 theorem coe_splitPlaceCharacter_normOneAutomorphicRestriction_pow_two_mul (p : ℕ)
     {π : (w.adicCompletion E)ˣ}
     (hπ : (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (π : w.adicCompletion E)) :

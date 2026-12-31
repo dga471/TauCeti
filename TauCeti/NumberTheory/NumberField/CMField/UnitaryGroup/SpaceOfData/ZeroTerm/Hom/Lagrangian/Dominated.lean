@@ -166,8 +166,8 @@ theorem norm_apply_splitWeilRep_le_tsum_norm_zeroTerm {p k : ℕ} (hn : Fintype.
       (Units.val_mk0 _).symm hγ L.property g'
   have hle (g' : adelicUnitaryGroup E s) : ‖lam‖ * ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g', 1) f)‖ ≤
       ∑ U, ‖c U‖ * ‖ℓ (W.splitWeilRep s s' h₄ h₇ (g' * r U, 1) f)‖ := by
-    rw [← norm_mul, W.qPochhammer_mul_apply_splitWeilRep_eq_sum h₄ h₇ hn hk hw ha hϖ (π := π) (Units.val_mk0 _).symm hγ
-      hℓ hf]
+    rw [← norm_mul, W.qPochhammer_mul_apply_splitWeilRep_eq_sum h₄ h₇ hn hk hw ha hϖ (π := π)
+      (Units.val_mk0 _).symm hγ hℓ hf]
     exact (norm_sum_le _ _).trans_eq (by simp only [c, r, norm_mul])
   have h := nonpos_of_mul_le_sum (s := Finset.univ) (r := fun U g' ↦ g' * r U)
     (fun _ _ ↦ norm_nonneg _) hl hbdd (fun g' ↦ by
